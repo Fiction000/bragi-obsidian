@@ -42,7 +42,11 @@ export default class Bragi extends Plugin {
     if (!(adapter instanceof FileSystemAdapter)) throw Error('Bragi needs a desktop vault.')
     this.base = adapter.getBasePath()
     this.stopped = false
-    this.settings = { ...defaults, ...this.app.loadLocalStorage(settingsKey) }
+    const stored: unknown = this.app.loadLocalStorage(settingsKey)
+    this.settings =
+      stored && typeof stored === 'object' && !Array.isArray(stored)
+        ? { ...defaults, ...stored }
+        : { ...defaults }
     const observers = new Map<Document, Component>()
     const trackComposition = (doc: Document) => {
       if (observers.has(doc)) return
@@ -307,7 +311,7 @@ class Review extends Modal {
           author: this.target.author,
           date: today(),
           medium: medium.value,
-          register: registerField.parse(register.value),
+          register: registerField.parse(register.value || undefined),
           why: why.value,
         }
         const { before, after } = this.changes[index]
@@ -408,7 +412,8 @@ class Preferences extends PluginSettingTab {
     root.createEl('p', {
       text: 'Register support requires bragi-cms >= 0.2.6 and Node.js 22.18 or later. Check the installed version before connecting. Copy uses applied paths. Paste the entry into your client’s configuration and restart it.',
     })
-    root.createEl('code', { text: 'npx --package=bragi-cms bragi-mcp' })
+    root.createEl('code', { text: 'npx --yes --package=bragi-cms bragi-mcp' })
+    let fallback: HTMLTextAreaElement | undefined
     for (const client of clients) {
       new Setting(root).setName(client).addButton((b) =>
         b.setButtonText('Copy configuration').onClick(async () => {
@@ -418,11 +423,11 @@ class Preferences extends PluginSettingTab {
               await navigator.clipboard.writeText(data)
               new Notice(client + ' configuration copied.')
             } catch {
-              const area = root.createEl('textarea', { attr: { 'aria-label': 'Configuration to copy' } })
-              area.value = data
-              area.readOnly = true
-              area.focus()
-              area.select()
+              fallback ??= root.createEl('textarea', { attr: { 'aria-label': 'Configuration to copy' } })
+              fallback.value = data
+              fallback.readOnly = true
+              fallback.focus()
+              fallback.select()
               new Notice('Clipboard unavailable. Copy the selected text.')
             }
           } catch (e) {

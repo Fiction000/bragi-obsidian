@@ -1,10 +1,11 @@
 import { MarkdownView, normalizePath, type App } from 'obsidian'
 import path from 'node:path'
 import { guard, inside } from './paths.ts'
-import { disk, type Files } from './storage.ts'
+import { diskFiles, type Files } from './storage.ts'
 
 export function vaultFiles(app: App, base: string): Files {
   const { vault } = app
+  const disk = diskFiles(base)
   function relative(file: string) {
     if (!inside(base, file)) return null
     const name = normalizePath(path.relative(base, file).split(path.sep).join('/'))
@@ -24,7 +25,7 @@ export function vaultFiles(app: App, base: string): Files {
     async create(file, text) {
       const name = relative(file)
       if (!name) return disk.create(file, text)
-      await guard(file)
+      await guard(file, base)
       const folder = path.posix.dirname(name)
       if (!vault.getFolderByPath(folder)) await vault.createFolder(folder)
       await vault.create(name, text)
@@ -32,7 +33,7 @@ export function vaultFiles(app: App, base: string): Files {
     async replace(file, previous, text) {
       const name = relative(file)
       if (!name) return disk.replace(file, previous, text)
-      await guard(file)
+      await guard(file, base)
       check(file)
       const note = vault.getFileByPath(name)
       if (!note) throw Error('The record moved. Refresh the ledger.')

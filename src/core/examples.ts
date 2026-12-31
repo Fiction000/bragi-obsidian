@@ -1,7 +1,7 @@
 // Adapted from Bragi core c8c9f45 (MIT). See LICENSE.
 import path from 'node:path'
 import { parse, stringify } from 'yaml'
-import { z } from 'zod'
+import { z } from './zod.ts'
 import { DATE, ID as DECISION_ID, SCOPES, VAULT_KEYS, vaultMetaSchema } from './ledger.ts'
 import { registerField, registerKey, type RegisterField } from './register.ts'
 export const EXAMPLE_ID = /^E-\d{4}-\d{2}-\d{2}-[a-z0-9][a-z0-9-]{0,80}$/

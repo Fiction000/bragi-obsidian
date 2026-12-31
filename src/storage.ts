@@ -11,32 +11,36 @@ export type Files = {
   replace: (file: string, previous: string, text: string) => Promise<void>
   check?: (file: string) => void
 }
-async function read(file: string) {
-  await guard(file)
+async function read(file: string, vault?: string) {
+  await guard(file, vault)
   return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(await readFile(file))
 }
 function unchanged(actual: string, previous: string) {
   if (actual !== previous) throw Error('The file changed. Refresh the ledger and review it again.')
 }
-export const disk: Files = {
-  async create(file, text) {
-    await guard(file)
-    await mkdir(path.dirname(file), { recursive: true })
-    await writeFile(file, text, { flag: 'wx', mode: 0o600 })
-  },
-  async replace(file, previous, text) {
-    const temp = file + '.' + randomUUID() + '.tmp'
-    await disk.create(temp, text)
-    try {
-      unchanged(await read(file), previous)
-      await rename(temp, file)
-    } finally {
-      await unlink(temp).catch((e) => {
-        if (!missing(e)) throw e
-      })
-    }
-  },
+export function diskFiles(vault?: string): Files {
+  const disk: Files = {
+    async create(file, text) {
+      await guard(file, vault)
+      await mkdir(path.dirname(file), { recursive: true })
+      await writeFile(file, text, { flag: 'wx', mode: 0o600 })
+    },
+    async replace(file, previous, text) {
+      const temp = file + '.' + randomUUID() + '.tmp'
+      await disk.create(temp, text)
+      try {
+        unchanged(await read(file, vault), previous)
+        await rename(temp, file)
+      } finally {
+        await unlink(temp).catch((e) => {
+          if (!missing(e)) throw e
+        })
+      }
+    },
+  }
+  return disk
 }
+export const disk = diskFiles()
 
 export function snapshotFile(vault: string, note: string) {
   return path.join(vault, '.bragi', 'snapshots', createHash('sha256').update(note).digest('hex') + '.json')
@@ -49,7 +53,7 @@ function snapshotValue(raw: string, note: string) {
 }
 export async function baseline(vault: string, note: string) {
   try {
-    return snapshotValue(await read(snapshotFile(vault, note)), note)
+    return snapshotValue(await read(snapshotFile(vault, note), vault), note)
   } catch (e) {
     if (missing(e)) return null
     throw e
@@ -57,10 +61,11 @@ export async function baseline(vault: string, note: string) {
 }
 export async function mark(vault: string, note: string, text: string) {
   const file = snapshotFile(vault, note)
+  const disk = diskFiles(vault)
   const next = JSON.stringify({ path: note, text })
   let previous: string
   try {
-    previous = await read(file)
+    previous = await read(file, vault)
   } catch (e) {
     if (missing(e)) return disk.create(file, next)
     throw e
@@ -81,7 +86,7 @@ export async function list(loc: Locations): Promise<Listing> {
   const entries: Entry[] = [],
     warnings: string[] = []
   for (const [prefix, dir] of Object.entries(folders(loc))) {
-    await guard(dir)
+    await guard(dir, loc.vault)
     let names: string[]
     try {
       names = await readdir(dir)
@@ -92,7 +97,7 @@ export async function list(loc: Locations): Promise<Listing> {
     for (const name of names.sort().reverse()) {
       if (!name.startsWith(prefix + '-') || !name.endsWith('.md')) continue
       try {
-        const item = readRecord(await read(path.join(dir, name)), name)
+        const item = readRecord(await read(path.join(dir, name), loc.vault), name)
         if (item.unknown.length) warnings.push(name + ' has additional properties. Bragi may skip it.')
         entries.push(item)
       } catch (error) {
@@ -106,7 +111,7 @@ export async function list(loc: Locations): Promise<Listing> {
 export class Ledger {
   readonly loc: Locations
   readonly files: Files
-  constructor(loc: Locations, files: Files = disk) {
+  constructor(loc: Locations, files: Files = diskFiles(loc.vault)) {
     this.loc = loc
     this.files = files
   }
@@ -122,7 +127,7 @@ export class Ledger {
   async review(item: Entry, action: Action, date: string) {
     const file = fileFor(this.loc, item)
     this.files.check?.(file)
-    unchanged(await read(file), item.raw)
+    unchanged(await read(file, this.loc.vault), item.raw)
     if (action === 'Retract') {
       return this.files.replace(file, item.raw, resolveText(item, 'retired', date))
     }
@@ -150,7 +155,7 @@ export class Ledger {
     const next = resolveText(item, 'adopted', date, (prior ?? decision).meta.id)
     if (!prior) {
       this.files.check?.(file)
-      unchanged(await read(file), item.raw)
+      unchanged(await read(file, this.loc.vault), item.raw)
       await this.files.create(fileFor(this.loc, decision), decision.raw)
     }
     try {

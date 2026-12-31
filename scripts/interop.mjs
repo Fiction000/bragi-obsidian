@@ -48,8 +48,14 @@ try {
   await ledger.save(p, true)
   const e = newEntry(scope, { before: '確認を行った。', after: '確認した。' })
   await ledger.save(e)
+  const unrestricted = { ...scope, register: undefined }
+  await ledger.save(newEntry(unrestricted, 'Keep titles short.'), true)
+  await ledger.save(newEntry(unrestricted, { before: 'The long title', after: 'Short title' }))
   const { entries, warnings } = await list(loc)
-  assert.equal(entries.length, 3)
+  assert.equal(entries.length, 6)
+  const shared = entries.filter((entry) => entry.meta.register === undefined)
+  assert.deepEqual(shared.map((entry) => entry.meta.id[0]).sort(), ['D', 'E', 'P'])
+  for (const entry of shared) assert.doesNotMatch(entry.raw, /^register:/m)
   assert.deepEqual(warnings, [])
   for (const entry of entries) {
     const parser = { P: proposals.parseProposal, D: decisions.parseDecision, E: examples.parseExample }[
@@ -103,6 +109,7 @@ try {
     assert.equal(response.content[0].text.trim(), cli.trim())
     for (const text of ['Use concrete verbs.', '確認した。'])
       assert.equal(cli.includes(text), register === 'r2-builder')
+    for (const text of ['Keep titles short.', 'Short title']) assert.ok(cli.includes(text))
     assert.ok(!cli.includes('Use a date.'))
     console.log(register, 'CLI and MCP agree, expected rule and example selection')
   }

@@ -1,9 +1,10 @@
 import path from 'node:path'
 import { lstat, readFile } from 'node:fs/promises'
-import { z } from 'zod'
+import { z } from './core/zod.ts'
 import { buildMediumAliases, type MediumAliases } from './core/medium.ts'
 
 export type Locations = {
+  vault: string
   ledger: string
   proposals: string
   author: string
@@ -39,10 +40,11 @@ export function resolvePath(base: string, input: string) {
 export function missing(e: unknown) {
   return (e as NodeJS.ErrnoException)?.code === 'ENOENT'
 }
-export async function guard(target: string) {
-  const root = path.parse(target).root
+export async function guard(target: string, vault?: string) {
+  // Only the open vault is trusted. External paths still require a full walk.
+  const root = vault && inside(vault, target) ? vault : path.parse(target).root
   let current = root
-  for (const part of target.slice(root.length).split(path.sep)) {
+  for (const part of path.relative(root, target).split(path.sep)) {
     current = path.join(current, part)
     try {
       const info = await lstat(current)
@@ -72,7 +74,7 @@ export async function locations(vault: string, settings: Settings): Promise<Loca
   let config: string | undefined, aliases: MediumAliases | undefined
   if (path.basename(target) === 'bragi.config.json') {
     config = target
-    await guard(config)
+    await guard(config, vault)
     const data = configSchema.parse(JSON.parse(await readFile(config, 'utf8')))
     if (data.vault && !path.isAbsolute(data.vault))
       throw Error('Use an absolute vault path in the configuration.')
@@ -97,12 +99,12 @@ export async function locations(vault: string, settings: Settings): Promise<Loca
     inside(proposals, vault)
   )
     throw Error('Choose separate ledger and proposal folders outside the vault root or below it.')
-  await Promise.all([guard(ledger), guard(proposals)])
-  return { ledger, proposals, author, config, aliases }
+  await Promise.all([guard(ledger, vault), guard(proposals, vault)])
+  return { vault, ledger, proposals, author, config, aliases }
 }
-export const clients = ['Claude Code', 'Cursor', 'Codex', 'Antigravity'] as const
+export const clients = ['Claude Code', 'Claude Desktop', 'Cursor', 'Codex', 'Antigravity'] as const
 export function snippet(client: (typeof clients)[number], loc: Locations) {
-  const args = ['--package=bragi-cms', 'bragi-mcp']
+  const args = ['--yes', '--package=bragi-cms', 'bragi-mcp']
   const env = {
     BRAGI_LEDGER: loc.ledger,
     BRAGI_PROPOSALS: loc.proposals,

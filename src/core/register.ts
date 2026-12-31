@@ -1,6 +1,6 @@
 // Adapted from Bragi core c8c9f45 (MIT). See LICENSE.
 // A register narrows a scope. An absent or empty restriction leaves that scope unchanged.
-import { z } from 'zod'
+import { z } from './zod.ts'
 
 export const REGISTERS = [
   'r1-reflection',

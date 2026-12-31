@@ -1,7 +1,7 @@
 // Adapted from Bragi core c8c9f45 (MIT). See LICENSE.
 import path from 'node:path'
 import { parse, stringify } from 'yaml'
-import { z } from 'zod'
+import { z } from './zod.ts'
 import { registerField } from './register.ts'
 
 export const SCOPES = ['draft', 'medium', 'global'] as const

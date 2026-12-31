@@ -1,5 +1,5 @@
 import { parseDocument, isScalar, stringify } from 'yaml'
-import { ZodError } from 'zod'
+import { ZodError } from './core/zod.ts'
 import { createHash } from 'node:crypto'
 import { parseDecision, serializeDecision, type Decision } from './core/ledger.ts'
 import {
@@ -32,9 +32,12 @@ export function readRecord(raw: string, file: string): Entry {
   } catch (error) {
     // Validate the known fields separately, without ever rewriting the original document.
     if (!(error instanceof ZodError)) throw error
-    const unknown = error.issues.flatMap((issue) =>
-      issue.code === 'unrecognized_keys' && issue.path.join('.') === 'meta' ? issue.keys : [],
-    )
+    // Examples validate the properties directly. Rules and proposals wrap them in meta.
+    const unknown = error.issues.flatMap((issue) => {
+      const topLevel =
+        parse === parseExample ? issue.path.length === 0 : issue.path.length === 1 && issue.path[0] === 'meta'
+      return issue.code === 'unrecognized_keys' && topLevel ? issue.keys : []
+    })
     if (!unknown.length) throw error
     const { doc, body } = header(raw)
     const values = doc.toJS()
