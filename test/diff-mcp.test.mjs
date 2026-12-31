@@ -23,6 +23,9 @@ test('only a short single replacement gets a draft rule', () => {
   for (const before of ['', '> quote', 'line\nline', '```'])
     assert.equal(suggestion({ before, after: 'new' }), '')
 })
+test('MCP settings offer all five clients', () => {
+  assert.deepEqual([...clients].sort(), ['Antigravity', 'Claude Code', 'Claude Desktop', 'Codex', 'Cursor'])
+})
 for (const client of clients)
   test(client + ' parseable MCP configuration for quoted and Windows paths', () => {
     const loc = {
@@ -32,7 +35,7 @@ for (const client of clients)
     }
     const result = snippet(client, loc)
     const server = client === 'Codex' ? parse(result).mcp_servers.bragi : JSON.parse(result).mcpServers.bragi
-    assert.equal([server.command, ...server.args].join(' '), 'npx --package=bragi-cms bragi-mcp')
+    assert.equal([server.command, ...server.args].join(' '), 'npx --yes --package=bragi-cms bragi-mcp')
     assert.deepEqual(
       { ...server.env },
       { BRAGI_LEDGER: loc.ledger, BRAGI_PROPOSALS: loc.proposals, BRAGI_CONFIG: loc.config },

@@ -13,7 +13,42 @@ export class Component {
 }
 export class MarkdownView {}
 export class ItemView {}
-export class PluginSettingTab {}
+export class PluginSettingTab {
+  containerEl = new Element()
+}
+export class Setting {
+  constructor(root) {
+    this.root = root
+  }
+  setName(name) {
+    this.name = name
+    return this
+  }
+  setDesc() {
+    return this
+  }
+  setHeading() {
+    return this
+  }
+  addText() {}
+  addDropdown() {}
+  addToggle() {}
+  addButton(configure) {
+    const button = this.root.createEl('button', { client: this.name })
+    configure({
+      setButtonText(text) {
+        button.text = text
+        return this
+      },
+      setCta() {
+        return this
+      },
+      onClick(callback) {
+        button.onclick = callback
+      },
+    })
+  }
+}
 export class Plugin {
   commands = new Map()
   addChild(component) {
@@ -24,7 +59,9 @@ export class Plugin {
   addCommand(command) {
     this.commands.set(command.id, command)
   }
-  addSettingTab() {}
+  addSettingTab(tab) {
+    this.tab = tab
+  }
   addRibbonIcon() {}
 }
 export const notices = []
@@ -45,6 +82,8 @@ class Element {
   createDiv(options) {
     return this.createEl('div', options)
   }
+  focus() {}
+  select() {}
   addClass() {}
   empty() {
     this.children = []

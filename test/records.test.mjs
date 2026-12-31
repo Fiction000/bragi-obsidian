@@ -96,3 +96,51 @@ test('identities normalize whitespace and register order but retain scope', () =
     assert.notEqual(key(ids, input), key(ids[0], input))
   }
 })
+
+import { mkdtemp, realpath, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { defaults, locations } from '../src/paths.ts'
+import { Ledger, list } from '../src/storage.ts'
+
+const example = records.newEntry(scope, { before: 'Before', after: 'After' })
+const withProperties = example.raw
+  .replace(
+    'status: active',
+    'cssclasses: [sample]\ncustom_prop:\n  status: active\n  label: "a: b"\nstatus: active # keep',
+  )
+  .replaceAll('\n', '\r\n')
+
+test('golden example reads unknown top-level properties without weakening known fields', () => {
+  const item = records.readRecord(withProperties, example.file)
+  assert.deepEqual(item.unknown, ['cssclasses', 'custom_prop'])
+  assert.deepEqual(item.meta, example.meta)
+  assert.equal(item.raw, withProperties)
+  assert.throws(() => records.readRecord(withProperties.replace('r2-builder', 'bad-register'), example.file))
+  assert.throws(() =>
+    records.readRecord(
+      raw.replace('kind: phrasing', 'kind: phrasing\ncheck: { type: none, extra: 1 }'),
+      file,
+    ),
+  )
+})
+
+test('golden example stays listed and retires without rewriting Obsidian properties or CRLF', async (t) => {
+  const base = await realpath(await mkdtemp(path.join(tmpdir(), 'bragi-example-')))
+  t.after(() => rm(base, { recursive: true, force: true }))
+  const loc = await locations(base, defaults)
+  const ledger = new Ledger(loc)
+  await ledger.save(example)
+  const target = path.join(loc.ledger, 'examples', example.file)
+  await writeFile(target, withProperties)
+  const { entries, warnings } = await list(loc)
+  assert.equal(entries.length, 1)
+  assert.match(warnings[0], /additional properties/)
+  await ledger.review(entries[0], 'Retract', '2027-01-02')
+  const expected = withProperties.replace(
+    'status: active # keep',
+    'status: retired # keep\r\nretired_at: 2027-01-02',
+  )
+  assert.equal(await readFile(target, 'utf8'), expected)
+  assert.equal((await list(loc)).entries[0].meta.status, 'retired')
+})

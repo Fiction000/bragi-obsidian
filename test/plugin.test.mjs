@@ -19,7 +19,7 @@ const Bragi = existsSync('main.js')
   ? (await import('../main.js')).default.default
   : (await import('../src/main.ts')).default
 hooks.deregister()
-async function setup(t) {
+async function setup(t, stored = null) {
   const base = await realpath(await mkdtemp(path.join(tmpdir(), 'bragi-host-')))
   const plugin = new Bragi()
   const file = { path: 'Draft.md' }
@@ -52,7 +52,7 @@ async function setup(t) {
     on() {},
     iterateAllLeaves() {},
   }
-  plugin.app = { vault, workspace, loadLocalStorage: () => null }
+  plugin.app = { vault, workspace, loadLocalStorage: () => stored }
   globalThis.document = {}
   await plugin.onload()
   t.after(async () => {
@@ -120,4 +120,56 @@ test('stale modal, missing baseline, identical text and read-only mode cannot wr
   host.plugin.onunload()
   assert.equal(host.plugin.modal, undefined)
   assert.deepEqual(host.calls, [])
+})
+
+test('Unrestricted omits the register property from new proposals, decisions and examples', async (t) => {
+  const host = await setup(t)
+  await host.run('mark-baseline')
+  host.edit('New text')
+  for (const action of ['Accept rule', 'Save golden example']) {
+    await host.run('review-edits')
+    const select = host.plugin.modal.contentEl
+      .all()
+      .find((node) => node.tag === 'select' && node.children.some((option) => option.text === 'Unrestricted'))
+    select.value = ''
+    await host.click(action)
+  }
+  const { entries } = await host.read()
+  assert.equal(entries.length, 3)
+  for (const row of entries) {
+    assert.doesNotMatch(row.raw, /^register:/m)
+    assert.equal(row.meta.register, undefined)
+  }
+})
+test('malformed local preferences fall back to defaults', async (t) => {
+  for (const stored of ['broken', ['bad'], false, 42]) {
+    const { plugin } = await setup(t, stored)
+    assert.deepEqual(plugin.settings, defaults)
+  }
+})
+
+test('Claude Desktop and Codex reuse one manual copy field when clipboard access fails', async (t) => {
+  const { plugin } = await setup(t)
+  const { tab } = plugin
+  tab.display()
+  const nodes = () => tab.containerEl.all()
+  const copy = async (client) =>
+    nodes()
+      .find((node) => node.client === client)
+      .onclick()
+  const areas = () => nodes().filter((node) => node.tag === 'textarea')
+  await copy('Cursor')
+  assert.equal(areas().length, 1)
+  const first = areas()[0]
+  await copy('Codex')
+  assert.equal(areas().length, 1)
+  assert.equal(areas()[0], first)
+  assert.match(first.value, /mcp_servers\.bragi/)
+  await copy('Claude Desktop')
+  assert.equal(areas().length, 1)
+  assert.deepEqual(JSON.parse(first.value).mcpServers.bragi.args, [
+    '--yes',
+    '--package=bragi-cms',
+    'bragi-mcp',
+  ])
 })
