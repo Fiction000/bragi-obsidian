@@ -1,0 +1,9 @@
+{
+  "id": "bragi",
+  "name": "Bragi",
+  "version": "0.1.0",
+  "minAppVersion": "1.16.0",
+  "description": "Compare drafts and save your edits as reusable writing rules and examples in Markdown.",
+  "author": "Bragi contributors",
+  "isDesktopOnly": true
+}

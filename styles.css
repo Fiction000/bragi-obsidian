@@ -1,0 +1,197 @@
+.bragi-ledger,
+.bragi-review {
+  --bragi-unit: 4px;
+  --bragi-gutter: 12px;
+  --bragi-title: 600 18px/1.3 var(--font-interface);
+  --bragi-body: 400 14px/1.55 var(--font-interface);
+  --bragi-caption: 500 12px/1.45 var(--font-interface);
+  --bragi-ease: 160ms ease-out;
+  --bragi-enter: 180ms ease-out;
+  --bragi-edge: var(--background-modifier-border);
+  --bragi-paper: var(--background-primary);
+  --bragi-ink: var(--text-normal);
+}
+.bragi-ledger,
+.bragi-review {
+  min-width: 0;
+  color: var(--bragi-ink);
+  font: var(--bragi-body);
+  overflow-wrap: anywhere;
+}
+.view-content.bragi-ledger {
+  background: var(--bragi-paper);
+  padding: var(--bragi-gutter);
+  overflow-y: auto;
+}
+.bragi-ledger .bragi-head,
+.bragi-ledger .bragi-actions,
+.bragi-review .bragi-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(2 * var(--bragi-unit));
+}
+.bragi-ledger .bragi-head {
+  justify-content: space-between;
+  margin-bottom: var(--bragi-gutter);
+}
+.bragi-ledger .bragi-title {
+  font: var(--bragi-title);
+  letter-spacing: -0.02em;
+}
+.bragi-ledger .bragi-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(120px, 100%), 1fr));
+  gap: calc(2 * var(--bragi-unit));
+}
+.bragi-ledger select.dropdown,
+.bragi-review select.dropdown {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  font: var(--bragi-caption);
+  height: 32px;
+  box-sizing: border-box;
+}
+.bragi-ledger .bragi-group {
+  margin: 20px 0 0;
+  padding-bottom: calc(2 * var(--bragi-unit));
+  font: var(--bragi-caption);
+  color: var(--text-accent);
+  font-weight: 600;
+  border-bottom: 1px solid var(--bragi-edge);
+}
+.bragi-ledger .bragi-entry {
+  padding: var(--bragi-gutter) 0;
+  border-bottom: 1px solid var(--bragi-edge);
+  animation: bragi-arrive var(--bragi-enter);
+}
+.bragi-ledger .bragi-entry:last-child {
+  border-bottom: none;
+}
+.bragi-ledger .bragi-label,
+.bragi-review .bragi-label,
+.bragi-ledger summary,
+.bragi-ledger .bragi-note {
+  color: var(--text-muted);
+  font: var(--bragi-caption);
+  white-space: pre-wrap;
+}
+.bragi-ledger .bragi-label,
+.bragi-review .bragi-label {
+  margin-bottom: var(--bragi-unit);
+}
+.bragi-ledger .bragi-copy,
+.bragi-review .bragi-copy {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.bragi-ledger .bragi-passage,
+.bragi-review .bragi-passage {
+  margin: calc(2 * var(--bragi-unit)) 0;
+  padding: var(--bragi-unit) var(--bragi-gutter);
+  border-inline-start: 2px solid var(--bragi-edge);
+}
+.bragi-ledger .bragi-passage + .bragi-passage,
+.bragi-review .bragi-passage + .bragi-passage {
+  border-color: var(--interactive-accent);
+}
+.bragi-ledger details,
+.bragi-ledger .bragi-note,
+.bragi-ledger .bragi-actions,
+.bragi-review .bragi-actions {
+  margin-top: var(--bragi-gutter);
+}
+.bragi-ledger summary {
+  cursor: pointer;
+}
+.bragi-ledger .bragi-warning {
+  color: var(--text-error);
+  margin-block: var(--bragi-gutter);
+}
+.bragi-ledger button.bragi-action,
+.bragi-review button.bragi-action {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  height: auto;
+  min-height: 30px;
+  max-width: 100%;
+  padding: 5px 12px;
+  white-space: normal;
+  font: var(--bragi-caption);
+  font-weight: 600;
+  background: var(--bragi-paper);
+  color: var(--bragi-ink);
+  box-shadow: none;
+  border: 1px solid var(--bragi-edge);
+  border-radius: var(--radius-s, 6px);
+  transition:
+    background-color var(--bragi-ease),
+    transform var(--bragi-ease);
+}
+.bragi-ledger button.bragi-action:hover,
+.bragi-review button.bragi-action:hover {
+  background: var(--background-modifier-hover);
+}
+.bragi-ledger button.bragi-primary,
+.bragi-review button.bragi-primary {
+  background: var(--interactive-accent);
+  color: var(--text-on-accent);
+  border-color: transparent;
+}
+.bragi-ledger button.bragi-primary:hover,
+.bragi-review button.bragi-primary:hover {
+  background: var(--interactive-accent-hover);
+}
+.bragi-ledger button.bragi-action:active,
+.bragi-review button.bragi-action:active {
+  transform: scale(0.985);
+}
+.bragi-ledger button.bragi-action:disabled,
+.bragi-review button.bragi-action:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+.bragi-ledger :focus-visible,
+.bragi-review :focus-visible {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: 2px;
+}
+.bragi-review .bragi-field {
+  display: grid;
+  gap: var(--bragi-unit);
+  margin-top: var(--bragi-gutter);
+}
+.bragi-review .bragi-field input,
+.bragi-review .bragi-field textarea,
+.bragi-settings textarea {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.bragi-review .bragi-field textarea,
+.bragi-settings textarea {
+  min-height: 80px;
+  resize: vertical;
+}
+@keyframes bragi-arrive {
+  from {
+    opacity: 0.35;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bragi-ledger .bragi-entry,
+  .bragi-ledger button.bragi-action,
+  .bragi-review button.bragi-action {
+    animation: none;
+    transition: none;
+    transform: none;
+  }
+}

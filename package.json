@@ -1,0 +1,29 @@
+{
+  "name": "bragi-obsidian",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "description": "Compare edits and review Bragi writing rules in Obsidian.",
+  "main": "main.js",
+  "scripts": {
+    "build": "npm run typecheck && node esbuild.config.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test test/*.test.mjs",
+    "visual": "node scripts/visual.mjs"
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "diff": "^10.0.1",
+    "esbuild": "^0.28.2",
+    "obsidian": "^1.16.0",
+    "playwright-core": "^1.66.1",
+    "prettier": "^3.10.3",
+    "smol-toml": "^1.9.1",
+    "typescript": "^5.9.3",
+    "yaml": "^2.9.1",
+    "zod": "^4.6.7"
+  }
+}
